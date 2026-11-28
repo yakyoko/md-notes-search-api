@@ -35,3 +35,5 @@ await app.Services.SeedDatabase(app.Environment);
 app.UseHttpsRedirection();
 
 await app.RunAsync();
+
+public partial class Program { }
