@@ -109,6 +109,11 @@ public class NoteService(INoteRepository noteRepository) : INoteService
             return null;
         }
 
+        if (note.IsPinned)
+        {
+            return note.MapToResponse();
+        }
+
         note.IsPinned = true;
         note.UpdatedAt = DateTime.UtcNow;
 
@@ -127,6 +132,11 @@ public class NoteService(INoteRepository noteRepository) : INoteService
         if (note is null)
         {
             return null;
+        }
+
+        if (!note.IsPinned)
+        {
+            return note.MapToResponse();
         }
 
         note.IsPinned = false;
@@ -149,6 +159,11 @@ public class NoteService(INoteRepository noteRepository) : INoteService
             return null;
         }
 
+        if (note.IsArchived)
+        {
+            return note.MapToResponse();
+        }
+
         note.IsArchived = true;
         note.IsPinned = false;
         note.UpdatedAt = DateTime.UtcNow;
@@ -168,6 +183,11 @@ public class NoteService(INoteRepository noteRepository) : INoteService
         if (note is null)
         {
             return null;
+        }
+
+        if (!note.IsArchived)
+        {
+            return note.MapToResponse();
         }
 
         note.IsArchived = false;
