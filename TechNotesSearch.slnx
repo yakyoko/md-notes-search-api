@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TechNotesSearch.API/TechNotesSearch.API.csproj" />
+  </Folder>
+</Solution>
