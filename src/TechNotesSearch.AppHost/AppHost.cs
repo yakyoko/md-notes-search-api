@@ -1,9 +1,15 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var postgres = builder.AddPostgres("postgres");
-var postgresdb = postgres.AddDatabase("notesdb");
+var sqlServer = builder
+    .AddSqlServer("sqlServer")
+    .WithDataVolume()
+    .WithLifetime(ContainerLifetime.Persistent);
 
-var api = builder.AddProject<Projects.TechNotesSearch_API>("api")
-    .WithReference(postgresdb);
+var sqldb = sqlServer.AddDatabase("notesdb");
+
+var api = builder
+    .AddProject<Projects.TechNotesSearch_API>("api")
+    .WithReference(sqldb)
+    .WaitFor(sqldb);
 
 builder.Build().Run();
