@@ -1,0 +1,25 @@
+@using TechNotesSearch.Contracts
+
+<div class="d-flex justify-content-between align-items-center">
+    <span class="text-muted">
+        @TotalCount note(s) · page @Page of @Math.Max(TotalPages, 1)
+    </span>
+    <div class="btn-group">
+        <button class="btn btn-outline-secondary"
+                disabled="@(!HasPreviousPage)"
+                @onclick="() => OnPageChanged.InvokeAsync(Page - 1)">Previous</button>
+        <button class="btn btn-outline-secondary"
+                disabled="@(!HasNextPage)"
+                @onclick="() => OnPageChanged.InvokeAsync(Page + 1)">Next</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int TotalPages { get; set; } = 1;
+    [Parameter] public bool HasPreviousPage { get; set; }
+    [Parameter] public bool HasNextPage { get; set; }
+
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+}

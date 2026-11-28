@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @using TechNotesSearch.Contracts
 @using TechNotesSearch.Web.Clients
+@using TechNotesSearch.Web.Components.Notes
 @inject NotesApiClient Api
 @inject IJSRuntime Js
 
@@ -9,29 +10,12 @@
 
 <h1 class="h3 mb-3">Notes</h1>
 
-<form class="row g-2 align-items-center mb-3" @onsubmit="SearchAsync" @onsubmit:preventDefault>
-    <div class="col-md-4">
-        <input class="form-control" placeholder="Search title or content" @bind="_search" @bind:event="oninput" />
-    </div>
-    <div class="col-md-3">
-        <input class="form-control" placeholder="Tag" @bind="_tag" @bind:event="oninput" />
-    </div>
-    <div class="col-auto form-check ms-2">
-        <input id="pinnedOnly" type="checkbox" class="form-check-input" @bind="_pinnedOnly" @bind:after="SearchAsync" />
-        <label for="pinnedOnly" class="form-check-label">Pinned only</label>
-    </div>
-    <div class="col-auto form-check ms-2">
-        <input id="includeArchived" type="checkbox" class="form-check-input" @bind="_includeArchived" @bind:after="SearchAsync" />
-        <label for="includeArchived" class="form-check-label">Show archived</label>
-    </div>
-    <div class="col-auto">
-        <button class="btn btn-primary" type="submit">Search</button>
-        @if (HasActiveFilters)
-        {
-            <button class="btn btn-outline-secondary" type="button" @onclick="ClearFiltersAsync">Clear</button>
-        }
-    </div>
-</form>
+<NotesFilterBar @bind-Search="_search"
+                @bind-Tag="_tag"
+                @bind-PinnedOnly="_pinnedOnly"
+                @bind-IncludeArchived="_includeArchived"
+                OnSearch="SearchAsync"
+                OnClear="ClearFiltersAsync" />
 
 @if (_error is not null)
 {
@@ -51,87 +35,21 @@ else if (_result.Items.Count == 0)
 }
 else
 {
-    <table class="table align-middle">
-        <thead>
-            <tr>
-                <th>
-                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
-                            @onclick="@(() => ToggleSortAsync("title"))">
-                        Title @SortIndicator("title")
-                    </button>
-                </th>
-                <th>Tags</th>
-                <th>
-                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
-                            @onclick="@(() => ToggleSortAsync("readTime"))">
-                        Read @SortIndicator("readTime")
-                    </button>
-                </th>
-                <th>
-                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
-                            @onclick="@(() => ToggleSortAsync("updatedAt"))">
-                        Updated (UTC) @SortIndicator("updatedAt")
-                    </button>
-                </th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var note in _result.Items)
-            {
-                <tr class="@(note.IsArchived ? "table-secondary" : null)">
-                    <td>
-                        @if (note.IsPinned)
-                        {
-                            <span title="Pinned">📌</span>
-                        }
-                        <a href="/notes/@note.Id/edit">@note.Title</a>
-                        @if (note.IsArchived)
-                        {
-                            <span class="badge text-bg-secondary ms-1">Archived</span>
-                        }
-                        <div class="text-muted small">@Preview(note.Content)</div>
-                    </td>
-                    <td>
-                        @foreach (var t in note.Tags)
-                        {
-                            <button type="button" class="badge text-bg-light border me-1"
-                                    @onclick="() => FilterByTagAsync(t)">@("#" + t)</button>
-                        }
-                    </td>
-                    <td class="text-nowrap">@note.EstimatedReadMinutes min</td>
-                    <td class="text-nowrap">@note.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td class="text-end text-nowrap">
-                        @if (!note.IsArchived)
-                        {
-                            <button class="btn btn-sm btn-outline-secondary"
-                                    @onclick="() => RunAsync(() => note.IsPinned ? Api.UnpinAsync(note.Id) : Api.PinAsync(note.Id))">
-                                @(note.IsPinned ? "Unpin" : "Pin")
-                            </button>
-                        }
-                        <button class="btn btn-sm btn-outline-secondary"
-                                @onclick="() => RunAsync(() => note.IsArchived ? Api.UnarchiveAsync(note.Id) : Api.ArchiveAsync(note.Id))">
-                            @(note.IsArchived ? "Unarchive" : "Archive")
-                        </button>
-                        <a class="btn btn-sm btn-outline-primary" href="/notes/@note.Id/edit">Edit</a>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(note)">Delete</button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <NotesTable Notes="_result.Items"
+                SortBy="_sortBy"
+                SortDirection="_sortDirection"
+                OnSort="ToggleSortAsync"
+                OnTagSelected="FilterByTagAsync"
+                OnTogglePin="TogglePinAsync"
+                OnToggleArchive="ToggleArchiveAsync"
+                OnDelete="DeleteAsync" />
 
-    <div class="d-flex justify-content-between align-items-center">
-        <span class="text-muted">
-            @_result.TotalCount note(s) · page @_result.Page of @Math.Max(_result.TotalPages, 1)
-        </span>
-        <div class="btn-group">
-            <button class="btn btn-outline-secondary" disabled="@(!_result.HasPreviousPage)"
-                    @onclick="() => GoToPageAsync(_page - 1)">Previous</button>
-            <button class="btn btn-outline-secondary" disabled="@(!_result.HasNextPage)"
-                    @onclick="() => GoToPageAsync(_page + 1)">Next</button>
-        </div>
-    </div>
+    <NotesPagination TotalCount="_result.TotalCount"
+                     Page="_result.Page"
+                     TotalPages="_result.TotalPages"
+                     HasPreviousPage="_result.HasPreviousPage"
+                     HasNextPage="_result.HasNextPage"
+                     OnPageChanged="GoToPageAsync" />
 }
 
 @code {
@@ -148,12 +66,6 @@ else
     private PagedResponse<NoteResponse> _result = new();
     private bool _loaded;
     private string? _error;
-
-    private bool HasActiveFilters =>
-        !string.IsNullOrWhiteSpace(_search) ||
-        !string.IsNullOrWhiteSpace(_tag) ||
-        _pinnedOnly ||
-        _includeArchived;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -199,21 +111,17 @@ else
         return LoadAsync();
     }
 
-    private string SortIndicator(string column)
-    {
-        if (!string.Equals(_sortBy, column, StringComparison.OrdinalIgnoreCase))
-        {
-            return string.Empty;
-        }
-
-        return string.Equals(_sortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? "↑" : "↓";
-    }
-
     private Task GoToPageAsync(int newPage)
     {
         _page = newPage;
         return LoadAsync();
     }
+
+    private Task TogglePinAsync(NoteResponse note) =>
+        RunAsync(() => note.IsPinned ? Api.UnpinAsync(note.Id) : Api.PinAsync(note.Id));
+
+    private Task ToggleArchiveAsync(NoteResponse note) =>
+        RunAsync(() => note.IsArchived ? Api.UnarchiveAsync(note.Id) : Api.ArchiveAsync(note.Id));
 
     private async Task LoadAsync()
     {
@@ -271,11 +179,5 @@ else
         }
 
         await RunAsync(() => Api.DeleteAsync(note.Id));
-    }
-
-    private static string Preview(string content)
-    {
-        var text = content.ReplaceLineEndings(" ").Trim();
-        return text.Length <= 120 ? text : text[..120] + "…";
     }
 }

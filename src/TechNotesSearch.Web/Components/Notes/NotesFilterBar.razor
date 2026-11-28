@@ -1,0 +1,82 @@
+@using TechNotesSearch.Contracts
+
+<form class="row g-2 align-items-center mb-3" @onsubmit="OnSearch" @onsubmit:preventDefault>
+    <div class="col-md-4">
+        <input class="form-control"
+               placeholder="Search title or content"
+               value="@Search"
+               @oninput="HandleSearchInput" />
+    </div>
+    <div class="col-md-3">
+        <input class="form-control"
+               placeholder="Tag"
+               value="@Tag"
+               @oninput="HandleTagInput" />
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input id="pinnedOnly"
+               type="checkbox"
+               class="form-check-input"
+               checked="@PinnedOnly"
+               @onchange="HandlePinnedChanged" />
+        <label for="pinnedOnly" class="form-check-label">Pinned only</label>
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input id="includeArchived"
+               type="checkbox"
+               class="form-check-input"
+               checked="@IncludeArchived"
+               @onchange="HandleIncludeArchivedChanged" />
+        <label for="includeArchived" class="form-check-label">Show archived</label>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Search</button>
+        @if (HasActiveFilters)
+        {
+            <button class="btn btn-outline-secondary" type="button" @onclick="OnClear">Clear</button>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter] public string? Search { get; set; }
+    [Parameter] public EventCallback<string?> SearchChanged { get; set; }
+
+    [Parameter] public string? Tag { get; set; }
+    [Parameter] public EventCallback<string?> TagChanged { get; set; }
+
+    [Parameter] public bool PinnedOnly { get; set; }
+    [Parameter] public EventCallback<bool> PinnedOnlyChanged { get; set; }
+
+    [Parameter] public bool IncludeArchived { get; set; }
+    [Parameter] public EventCallback<bool> IncludeArchivedChanged { get; set; }
+
+    [Parameter] public EventCallback OnSearch { get; set; }
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(Search) ||
+        !string.IsNullOrWhiteSpace(Tag) ||
+        PinnedOnly ||
+        IncludeArchived;
+
+    private Task HandleSearchInput(ChangeEventArgs e) =>
+        SearchChanged.InvokeAsync(e.Value?.ToString());
+
+    private Task HandleTagInput(ChangeEventArgs e) =>
+        TagChanged.InvokeAsync(e.Value?.ToString());
+
+    private async Task HandlePinnedChanged(ChangeEventArgs e)
+    {
+        var value = e.Value is bool b && b;
+        await PinnedOnlyChanged.InvokeAsync(value);
+        await OnSearch.InvokeAsync();
+    }
+
+    private async Task HandleIncludeArchivedChanged(ChangeEventArgs e)
+    {
+        var value = e.Value is bool b && b;
+        await IncludeArchivedChanged.InvokeAsync(value);
+        await OnSearch.InvokeAsync();
+    }
+}

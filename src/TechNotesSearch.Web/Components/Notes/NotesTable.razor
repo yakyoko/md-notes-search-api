@@ -1,0 +1,100 @@
+@using TechNotesSearch.Contracts
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>
+                <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
+                        @onclick="@(() => OnSort.InvokeAsync("title"))">
+                    Title @SortIndicator("title")
+                </button>
+            </th>
+            <th>Tags</th>
+            <th>
+                <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
+                        @onclick="@(() => OnSort.InvokeAsync("readTime"))">
+                    Read @SortIndicator("readTime")
+                </button>
+            </th>
+            <th>
+                <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
+                        @onclick="@(() => OnSort.InvokeAsync("updatedAt"))">
+                    Updated (UTC) @SortIndicator("updatedAt")
+                </button>
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var note in Notes)
+        {
+            <tr class="@(note.IsArchived ? "table-secondary" : null)">
+                <td>
+                    @if (note.IsPinned)
+                    {
+                        <span title="Pinned">📌</span>
+                    }
+                    <a href="/notes/@note.Id/edit">@note.Title</a>
+                    @if (note.IsArchived)
+                    {
+                        <span class="badge text-bg-secondary ms-1">Archived</span>
+                    }
+                    <div class="text-muted small">@Preview(note.Content)</div>
+                </td>
+                <td>
+                    @foreach (var t in note.Tags)
+                    {
+                        <button type="button" class="badge text-bg-light border me-1"
+                                @onclick="() => OnTagSelected.InvokeAsync(t)">@("#" + t)</button>
+                    }
+                </td>
+                <td class="text-nowrap">@note.EstimatedReadMinutes min</td>
+                <td class="text-nowrap">@note.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="text-end text-nowrap">
+                    @if (!note.IsArchived)
+                    {
+                        <button class="btn btn-sm btn-outline-secondary"
+                                @onclick="() => OnTogglePin.InvokeAsync(note)">
+                            @(note.IsPinned ? "Unpin" : "Pin")
+                        </button>
+                    }
+                    <button class="btn btn-sm btn-outline-secondary"
+                            @onclick="() => OnToggleArchive.InvokeAsync(note)">
+                        @(note.IsArchived ? "Unarchive" : "Archive")
+                    </button>
+                    <a class="btn btn-sm btn-outline-primary" href="/notes/@note.Id/edit">Edit</a>
+                    <button class="btn btn-sm btn-outline-danger"
+                            @onclick="() => OnDelete.InvokeAsync(note)">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<NoteResponse> Notes { get; set; } = [];
+    [Parameter] public string SortBy { get; set; } = "updatedAt";
+    [Parameter] public string SortDirection { get; set; } = "desc";
+
+    [Parameter] public EventCallback<string> OnSort { get; set; }
+    [Parameter] public EventCallback<string> OnTagSelected { get; set; }
+    [Parameter] public EventCallback<NoteResponse> OnTogglePin { get; set; }
+    [Parameter] public EventCallback<NoteResponse> OnToggleArchive { get; set; }
+    [Parameter] public EventCallback<NoteResponse> OnDelete { get; set; }
+
+    private string SortIndicator(string column)
+    {
+        if (!string.Equals(SortBy, column, StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Empty;
+        }
+
+        return string.Equals(SortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? "↑" : "↓";
+    }
+
+    private static string Preview(string content)
+    {
+        var text = content.ReplaceLineEndings(" ").Trim();
+        return text.Length <= 120 ? text : text[..120] + "…";
+    }
+}
