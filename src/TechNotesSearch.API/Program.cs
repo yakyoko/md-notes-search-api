@@ -30,6 +30,7 @@ if (app.Environment.IsDevelopment())
 app.MapNotesEndpoints();
 
 await app.Services.ApplyMigrationsAsync(app.Environment);
+await app.Services.SeedDatabase(app.Environment);
 
 app.UseHttpsRedirection();
 
