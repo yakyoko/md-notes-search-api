@@ -1,6 +1,7 @@
 <Project Sdk="Aspire.AppHost.Sdk/13.5.3">
   <ItemGroup>
     <ProjectReference Include="..\TechNotesSearch.API\TechNotesSearch.API.csproj" />
+    <ProjectReference Include="..\TechNotesSearch.Web\TechNotesSearch.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

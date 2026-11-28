@@ -1,6 +1,6 @@
-using TechNotesSearch.API.Contracts;
 using TechNotesSearch.API.Helpers;
 using TechNotesSearch.API.Mapping;
+using TechNotesSearch.Contracts;
 using TechNotesSearch.Data.Models;
 using TechNotesSearch.Data.Repositories;
 

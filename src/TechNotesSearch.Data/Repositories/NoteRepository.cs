@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using TechNotesSearch.API.Contracts;
+using TechNotesSearch.Contracts;
 using TechNotesSearch.Data.Infrastructure;
 using TechNotesSearch.Data.Models;
 

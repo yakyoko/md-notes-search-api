@@ -2,7 +2,9 @@
   <Folder Name="/src/">
     <Project Path="src/TechNotesSearch.API/TechNotesSearch.API.csproj" />
     <Project Path="src/TechNotesSearch.AppHost/TechNotesSearch.AppHost.csproj" />
+    <Project Path="src/TechNotesSearch.Contracts/TechNotesSearch.Contracts.csproj" />
     <Project Path="src/TechNotesSearch.Data/TechNotesSearch.Data.csproj" />
+    <Project Path="src/TechNotesSearch.Tests/TechNotesSearch.Tests.csproj" />
+    <Project Path="src/TechNotesSearch.Web/TechNotesSearch.Web.csproj" />
   </Folder>
-  <Project Path="src/TechNotesSearch.Tests/TechNotesSearch.Tests.csproj" />
 </Solution>

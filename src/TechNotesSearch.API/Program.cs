@@ -36,4 +36,7 @@ app.UseHttpsRedirection();
 
 await app.RunAsync();
 
-public partial class Program { }
+namespace TechNotesSearch.API
+{
+    public partial class Program { }
+}

@@ -1,7 +1,7 @@
 ﻿using Moq;
-using TechNotesSearch.API.Contracts;
 using TechNotesSearch.API.Helpers;
 using TechNotesSearch.API.Services;
+using TechNotesSearch.Contracts;
 using TechNotesSearch.Data.Models;
 using TechNotesSearch.Data.Repositories;
 

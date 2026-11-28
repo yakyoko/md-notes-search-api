@@ -1,0 +1,281 @@
+@page "/"
+@rendermode InteractiveServer
+@using TechNotesSearch.Contracts
+@using TechNotesSearch.Web.Clients
+@inject NotesApiClient Api
+@inject IJSRuntime Js
+
+<PageTitle>Notes</PageTitle>
+
+<h1 class="h3 mb-3">Notes</h1>
+
+<form class="row g-2 align-items-center mb-3" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <div class="col-md-4">
+        <input class="form-control" placeholder="Search title or content" @bind="_search" @bind:event="oninput" />
+    </div>
+    <div class="col-md-3">
+        <input class="form-control" placeholder="Tag" @bind="_tag" @bind:event="oninput" />
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input id="pinnedOnly" type="checkbox" class="form-check-input" @bind="_pinnedOnly" @bind:after="SearchAsync" />
+        <label for="pinnedOnly" class="form-check-label">Pinned only</label>
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input id="includeArchived" type="checkbox" class="form-check-input" @bind="_includeArchived" @bind:after="SearchAsync" />
+        <label for="includeArchived" class="form-check-label">Show archived</label>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Search</button>
+        @if (HasActiveFilters)
+        {
+            <button class="btn btn-outline-secondary" type="button" @onclick="ClearFiltersAsync">Clear</button>
+        }
+    </div>
+</form>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+@if (!_loaded)
+{
+    if (_error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else if (_result.Items.Count == 0)
+{
+    <p class="text-muted">No notes found.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>
+                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
+                            @onclick="@(() => ToggleSortAsync("title"))">
+                        Title @SortIndicator("title")
+                    </button>
+                </th>
+                <th>Tags</th>
+                <th>
+                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
+                            @onclick="@(() => ToggleSortAsync("readTime"))">
+                        Read @SortIndicator("readTime")
+                    </button>
+                </th>
+                <th>
+                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none"
+                            @onclick="@(() => ToggleSortAsync("updatedAt"))">
+                        Updated (UTC) @SortIndicator("updatedAt")
+                    </button>
+                </th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var note in _result.Items)
+            {
+                <tr class="@(note.IsArchived ? "table-secondary" : null)">
+                    <td>
+                        @if (note.IsPinned)
+                        {
+                            <span title="Pinned">📌</span>
+                        }
+                        <a href="/notes/@note.Id/edit">@note.Title</a>
+                        @if (note.IsArchived)
+                        {
+                            <span class="badge text-bg-secondary ms-1">Archived</span>
+                        }
+                        <div class="text-muted small">@Preview(note.Content)</div>
+                    </td>
+                    <td>
+                        @foreach (var t in note.Tags)
+                        {
+                            <button type="button" class="badge text-bg-light border me-1"
+                                    @onclick="() => FilterByTagAsync(t)">@("#" + t)</button>
+                        }
+                    </td>
+                    <td class="text-nowrap">@note.EstimatedReadMinutes min</td>
+                    <td class="text-nowrap">@note.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="text-end text-nowrap">
+                        @if (!note.IsArchived)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    @onclick="() => RunAsync(() => note.IsPinned ? Api.UnpinAsync(note.Id) : Api.PinAsync(note.Id))">
+                                @(note.IsPinned ? "Unpin" : "Pin")
+                            </button>
+                        }
+                        <button class="btn btn-sm btn-outline-secondary"
+                                @onclick="() => RunAsync(() => note.IsArchived ? Api.UnarchiveAsync(note.Id) : Api.ArchiveAsync(note.Id))">
+                            @(note.IsArchived ? "Unarchive" : "Archive")
+                        </button>
+                        <a class="btn btn-sm btn-outline-primary" href="/notes/@note.Id/edit">Edit</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(note)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted">
+            @_result.TotalCount note(s) · page @_result.Page of @Math.Max(_result.TotalPages, 1)
+        </span>
+        <div class="btn-group">
+            <button class="btn btn-outline-secondary" disabled="@(!_result.HasPreviousPage)"
+                    @onclick="() => GoToPageAsync(_page - 1)">Previous</button>
+            <button class="btn btn-outline-secondary" disabled="@(!_result.HasNextPage)"
+                    @onclick="() => GoToPageAsync(_page + 1)">Next</button>
+        </div>
+    </div>
+}
+
+@code {
+    private const int PageSize = 20;
+
+    private string? _search;
+    private string? _tag;
+    private bool _pinnedOnly;
+    private bool _includeArchived;
+    private string _sortBy = "updatedAt";
+    private string _sortDirection = "desc";
+    private int _page = 1;
+
+    private PagedResponse<NoteResponse> _result = new();
+    private bool _loaded;
+    private string? _error;
+
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(_search) ||
+        !string.IsNullOrWhiteSpace(_tag) ||
+        _pinnedOnly ||
+        _includeArchived;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task SearchAsync()
+    {
+        _page = 1;
+        return LoadAsync();
+    }
+
+    private Task ClearFiltersAsync()
+    {
+        _search = null;
+        _tag = null;
+        _pinnedOnly = false;
+        _includeArchived = false;
+        _page = 1;
+        return LoadAsync();
+    }
+
+    private Task FilterByTagAsync(string value)
+    {
+        _tag = value.TrimStart('#');
+        return SearchAsync();
+    }
+
+    private Task ToggleSortAsync(string column)
+    {
+        if (string.Equals(_sortBy, column, StringComparison.OrdinalIgnoreCase))
+        {
+            _sortDirection = string.Equals(_sortDirection, "asc", StringComparison.OrdinalIgnoreCase)
+                ? "desc"
+                : "asc";
+        }
+        else
+        {
+            _sortBy = column;
+            _sortDirection = string.Equals(column, "title", StringComparison.OrdinalIgnoreCase)
+                ? "asc"
+                : "desc";
+        }
+
+        _page = 1;
+        return LoadAsync();
+    }
+
+    private string SortIndicator(string column)
+    {
+        if (!string.Equals(_sortBy, column, StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Empty;
+        }
+
+        return string.Equals(_sortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? "↑" : "↓";
+    }
+
+    private Task GoToPageAsync(int newPage)
+    {
+        _page = newPage;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+
+        try
+        {
+            var normalizedTag = string.IsNullOrWhiteSpace(_tag)
+                ? null
+                : _tag.Trim().TrimStart('#');
+
+            _result = await Api.GetAllAsync(new GetNotesQuery
+            {
+                Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
+                Tag = normalizedTag,
+                IsPinned = _pinnedOnly ? true : null,
+                IncludeArchived = _includeArchived,
+                SortBy = _sortBy,
+                SortDirection = _sortDirection,
+                Page = _page,
+                PageSize = PageSize,
+            });
+            _loaded = true;
+
+            if (_result.Items.Count == 0 && _page > Math.Max(1, _result.TotalPages))
+            {
+                _page = Math.Max(1, _result.TotalPages);
+                await LoadAsync();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Could not load notes: {ex.Message}";
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            await LoadAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Request failed: {ex.Message}";
+        }
+    }
+
+    private async Task DeleteAsync(NoteResponse note)
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", $"Delete \"{note.Title}\"?"))
+        {
+            return;
+        }
+
+        await RunAsync(() => Api.DeleteAsync(note.Id));
+    }
+
+    private static string Preview(string content)
+    {
+        var text = content.ReplaceLineEndings(" ").Trim();
+        return text.Length <= 120 ? text : text[..120] + "…";
+    }
+}

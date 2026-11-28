@@ -12,4 +12,9 @@ var api = builder
     .WithReference(sqldb)
     .WaitFor(sqldb);
 
+var web = builder
+    .AddProject<Projects.TechNotesSearch_Web>("blazor-web")
+    .WithReference(api)
+    .WaitFor(api);
+
 builder.Build().Run();

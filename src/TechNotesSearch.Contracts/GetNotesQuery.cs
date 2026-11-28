@@ -1,4 +1,4 @@
-namespace TechNotesSearch.API.Contracts;
+namespace TechNotesSearch.Contracts;
 
 public class GetNotesQuery
 {

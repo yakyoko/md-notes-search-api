@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TechNotesSearch.Contracts\TechNotesSearch.Contracts.csproj" />
     <ProjectReference Include="..\TechNotesSearch.Data\TechNotesSearch.Data.csproj" />
   </ItemGroup>
 </Project>

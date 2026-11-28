@@ -1,5 +1,6 @@
-using TechNotesSearch.API.Contracts;
 using TechNotesSearch.API.Services;
+using TechNotesSearch.Contracts;
+using TechNotesSearch.Data.Models;
 
 namespace TechNotesSearch.API.Controllers;
 

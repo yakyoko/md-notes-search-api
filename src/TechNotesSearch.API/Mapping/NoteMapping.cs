@@ -1,4 +1,4 @@
-using TechNotesSearch.API.Contracts;
+using TechNotesSearch.Contracts;
 using TechNotesSearch.Data.Models;
 
 namespace TechNotesSearch.API.Mapping;

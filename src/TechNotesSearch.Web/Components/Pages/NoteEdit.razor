@@ -1,0 +1,156 @@
+@page "/notes/new"
+@page "/notes/{Id:guid}/edit"
+@using System.ComponentModel.DataAnnotations
+@using TechNotesSearch.Contracts
+@using TechNotesSearch.Web.Clients
+@inject NotesApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "New note" : "Edit note")</PageTitle>
+
+<h1 class="h3 mb-3">@(IsNew ? "New note" : "Edit note")</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Note not found.</div>
+    <a href="/">Back to notes</a>
+}
+else if (_loaded)
+{
+    <EditForm Model="_form" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Title</label>
+            <InputText class="form-control" @bind-Value="_form.Title" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Content (Markdown)</label>
+            <InputTextArea class="form-control font-monospace" rows="16" @bind-Value="_form.Content" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Tags</label>
+            <InputText class="form-control" @bind-Value="_form.Tags" placeholder="csharp, dotnet" />
+            <div class="form-text">
+                Separate with commas or spaces. Tags written as #tag inside the content are added automatically.
+            </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit" disabled="@_saving">Save</button>
+        <a class="btn btn-link" href="/">Cancel</a>
+    </EditForm>
+}
+else if (_error is null)
+{
+    <p>Loading…</p>
+}
+
+@code {
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private readonly NoteForm _form = new();
+    private bool _loaded;
+    private bool _notFound;
+    private bool _saving;
+    private string? _error;
+
+    private bool IsNew => Id is null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id is { } id)
+        {
+            try
+            {
+                var note = await Api.GetAsync(id);
+                if (note is null)
+                {
+                    _notFound = true;
+                    return;
+                }
+
+                _form.Title = note.Title;
+                _form.Content = note.Content;
+                _form.Tags = string.Join(", ", note.Tags);
+            }
+            catch (HttpRequestException ex)
+            {
+                _error = $"Could not load the note: {ex.Message}";
+                return;
+            }
+        }
+
+        _loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _error = null;
+
+        try
+        {
+            var tags = ParseTags(_form.Tags);
+
+            if (Id is { } id)
+            {
+                await Api.UpdateAsync(id, new UpdateNoteRequest
+                {
+                    Title = _form.Title,
+                    Content = _form.Content,
+                    Tags = tags,
+                });
+            }
+            else
+            {
+                await Api.CreateAsync(new CreateNoteRequest
+                {
+                    Title = _form.Title,
+                    Content = _form.Content,
+                    Tags = tags,
+                });
+            }
+
+            Nav.NavigateTo("/");
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Could not save the note: {ex.StatusCode?.ToString() ?? ex.Message}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static List<string> ParseTags(string text) =>
+    [
+        .. text
+            .Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => t.TrimStart('#'))
+            .Where(t => t.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase),
+    ];
+
+    private sealed class NoteForm
+    {
+        [Required(ErrorMessage = "Title is required")]
+        [MaxLength(300, ErrorMessage = "Title cannot be longer than 300 characters")]
+        public string Title { get; set; } = "";
+
+        [Required(ErrorMessage = "Content is required")]
+        [MaxLength(20000, ErrorMessage = "Content cannot be longer than 20 000 characters")]
+        public string Content { get; set; } = "";
+
+        public string Tags { get; set; } = "";
+    }
+}
