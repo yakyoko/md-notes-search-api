@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TechNotesSearch.API;
 using TechNotesSearch.API.Extensions;
 using TechNotesSearch.Data.Infrastructure;
 
@@ -16,6 +17,8 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+app.MapNotesEndpoints();
 
 await app.Services.ApplyMigrationsAsync(app.Environment);
 
