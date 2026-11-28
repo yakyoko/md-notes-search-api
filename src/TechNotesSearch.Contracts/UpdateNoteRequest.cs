@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace TechNotesSearch.API.Contracts;
+namespace TechNotesSearch.Contracts;
 
 public class UpdateNoteRequest
 {
