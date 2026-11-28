@@ -62,7 +62,7 @@ public class NoteRepository(NotesDbContext dbContext) : INoteRepository
 
     private static IQueryable<Note> ApplyFilters(IQueryable<Note> query, GetNotesQuery filter)
     {
-        if (!filter.IncludeArchived)
+        if (filter.IncludeArchived is not true)
         {
             query = query.Where(n => !n.IsArchived);
         }
@@ -93,8 +93,8 @@ public class NoteRepository(NotesDbContext dbContext) : INoteRepository
 
     private static IQueryable<Note> ApplySorting(IQueryable<Note> query, GetNotesQuery filter)
     {
-        var sortBy = filter.SortBy.ToLower();
-        var direction = filter.SortDirection.ToLower();
+        var sortBy = filter.SortBy?.ToLowerInvariant() ?? "updatedat";
+        var direction = filter.SortDirection?.ToLowerInvariant() ?? "desc";
 
         return (sortBy, direction) switch
         {
@@ -114,6 +114,9 @@ public class NoteRepository(NotesDbContext dbContext) : INoteRepository
 
     private static IQueryable<Note> ApplyPagination(IQueryable<Note> query, GetNotesQuery filter)
     {
-        return query.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize);
+        var page = Math.Max(1, filter.Page ?? 1);
+        var pageSize = Math.Clamp(filter.PageSize ?? 20, 1, 100);
+
+        return query.Skip((page - 1) * pageSize).Take(pageSize);
     }
 }

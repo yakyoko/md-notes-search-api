@@ -39,16 +39,22 @@ public class NoteService(INoteRepository noteRepository) : INoteService
         CancellationToken cancellationToken = default
     )
     {
-        query.Page = Math.Max(1, query.Page);
-        query.PageSize = Math.Clamp(query.PageSize, 1, 100);
+        query.Page ??= 1;
+        query.PageSize ??= 20;
+        query.SortBy ??= "updatedAt";
+        query.SortDirection ??= "desc";
+        query.IncludeArchived ??= false;
+
+        query.Page = Math.Max(1, query.Page.Value);
+        query.PageSize = Math.Clamp(query.PageSize.Value, 1, 100);
 
         var (items, totalCount) = await noteRepository.GetAllAsync(query, cancellationToken);
 
         return new PagedResponse<NoteResponse>
         {
             Items = [.. items.Select(n => n.MapToResponse())],
-            Page = query.Page,
-            PageSize = query.PageSize,
+            Page = query.Page.Value,
+            PageSize = query.PageSize.Value,
             TotalCount = totalCount,
         };
     }
