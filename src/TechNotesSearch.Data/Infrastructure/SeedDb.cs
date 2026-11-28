@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using TechNotesSearch.Data.Models;
 
 namespace TechNotesSearch.Data.Infrastructure;
@@ -6,6 +7,11 @@ public static class SeedDb
 {
     public static async Task SeedAsync(NotesDbContext dbContext)
     {
+        if (await dbContext.Notes.AnyAsync())
+        {
+            return;
+        }
+
         var notes = GetNotes();
         await dbContext.Notes.AddRangeAsync(notes);
         await dbContext.SaveChangesAsync();
